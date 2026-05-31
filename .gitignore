@@ -1,0 +1,14 @@
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+.runtimeconfig.json
+
+# Flutter / Dart inherits its own .gitignore inside ftl/
+.DS_Store
+
+# Cloud Functions
+functions/node_modules/
+functions/lib/
+functions/.env
+functions/.env.*

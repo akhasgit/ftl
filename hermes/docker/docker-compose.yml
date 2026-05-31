@@ -1,0 +1,25 @@
+services:
+  hermes-ftl:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: ftl-hermes-agent:local
+    container_name: hermes-ftl
+    working_dir: /opt/ftl-hermes
+    env_file:
+      - ../.env
+    environment:
+      HERMES_HOME: /opt/ftl-hermes/.hermes-runtime
+      WEBHOOK_PORT: ${WEBHOOK_PORT:-8644}
+      HERMES_TERMINAL_BACKEND: ${HERMES_TERMINAL_BACKEND:-docker}
+    ports:
+      - "${WEBHOOK_PORT:-8644}:${WEBHOOK_PORT:-8644}"
+    volumes:
+      - ..:/opt/ftl-hermes
+      - hermes-runtime:/opt/ftl-hermes/.hermes-runtime
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: ["/bin/bash", "-lc", "./scripts/start-gateway.sh"]
+    restart: unless-stopped
+
+volumes:
+  hermes-runtime:

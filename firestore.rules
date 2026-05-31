@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+      match /tasks/{taskId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        // Client may freely create/update/delete its own tasks.
+        // AI-owned fields (aiOutput, aiState transitions to executed,
+        // aiExecution.*) are written by Cloud Functions via the Admin SDK,
+        // which bypasses these rules.
+        allow create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      match /hermes_sessions/{sessionId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+
+        match /messages/{messageId} {
+          allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+        }
+      }
+
+      match /finance/{entryId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+    // OpenAI keys / config are NEVER stored in Firestore. Optional global
+    // model config doc readable to authed users only, writable to no one.
+    match /config/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}

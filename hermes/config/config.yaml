@@ -1,0 +1,54 @@
+# FTL Hermes Agent configuration.
+#
+# This file is intentionally standalone. It does not connect to the Flutter app
+# or Firebase Functions until a later integration step wires signed requests to
+# the routes below.
+
+platforms:
+  webhook:
+    enabled: true
+    extra:
+      host: "0.0.0.0"
+      port: ${WEBHOOK_PORT:-8644}
+      secret: "${WEBHOOK_SECRET}"
+      routes:
+        ftl-plan:
+          secret: "${WEBHOOK_SECRET}"
+          prompt: |
+            Use the ftl-plan skill.
+
+            Create a structured FTL plan for this task payload:
+            {__raw__}
+          skills:
+            - ftl-plan
+          deliver: log
+
+        ftl-execute:
+          secret: "${WEBHOOK_SECRET}"
+          prompt: |
+            Use the ftl-execute skill.
+
+            Execute the AI-owned portions of this FTL task payload:
+            {__raw__}
+          skills:
+            - ftl-execute
+          deliver: log
+
+terminal:
+  backend: ${HERMES_TERMINAL_BACKEND:-docker}
+  container_persistent: true
+  container_image: ${HERMES_CONTAINER_IMAGE:-python:3.12-slim}
+  container_workspace: /workspace
+
+api_server:
+  enabled: ${API_SERVER_ENABLED:-true}
+  host: "0.0.0.0"
+  port: ${API_SERVER_PORT:-8642}
+
+mcp:
+  servers:
+    ftl-firestore:
+      command: "node"
+      args: ["mcp/ftl-firestore/dist/index.js"]
+      env:
+        GOOGLE_APPLICATION_CREDENTIALS: "${GOOGLE_APPLICATION_CREDENTIALS}"

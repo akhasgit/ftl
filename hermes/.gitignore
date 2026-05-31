@@ -1,0 +1,8 @@
+.env
+.env.*
+.hermes-runtime/
+*.log
+__pycache__/
+.DS_Store
+mcp/ftl-firestore/node_modules/
+mcp/ftl-firestore/dist/
