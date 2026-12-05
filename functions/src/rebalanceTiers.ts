@@ -1,6 +1,7 @@
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { rankTasks, resolveWeights, Weights } from "./priority";
 
 type TaskDoc = {
   id: string;
@@ -13,44 +14,14 @@ type TaskDoc = {
   createdAt?: FirebaseFirestore.Timestamp;
 };
 
-type Weights = { deadline: number; importance: number; duration: number };
-
-const DEFAULT_WEIGHTS: Weights = {
-  deadline: 0.5,
-  importance: 0.35,
-  duration: 0.15,
-};
-
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function scoreFor(t: TaskDoc, w: Weights, now: Date): number {
-  const dl = t.deadline?.toDate();
-  let urgency = 0.3;
-  if (dl) {
-    const hours = (dl.getTime() - now.getTime()) / 3_600_000;
-    urgency = clamp01(1 - hours / 168);
-  }
-  const imp = Math.min(3, Math.max(1, t.importance ?? 2));
-  const impN = (imp - 1) / 2;
-  const dur = t.estimatedMinutes ?? 30;
-  const durN = clamp01(1 - dur / 240);
-  return w.deadline * urgency + w.importance * impN + w.duration * durN;
-}
-
 const DEBOUNCE_MS = 1500;
 
 async function rebalance(uid: string): Promise<void> {
   const db = getFirestore();
   const userRef = db.collection("users").doc(uid);
   const userSnap = await userRef.get();
-  const settings = userSnap.data()?.settings as { priorityWeights?: Weights } | undefined;
-  const w: Weights = {
-    deadline: settings?.priorityWeights?.deadline ?? DEFAULT_WEIGHTS.deadline,
-    importance: settings?.priorityWeights?.importance ?? DEFAULT_WEIGHTS.importance,
-    duration: settings?.priorityWeights?.duration ?? DEFAULT_WEIGHTS.duration,
-  };
+  const settings = userSnap.data()?.settings as { priorityWeights?: Partial<Weights> } | undefined;
+  const w = resolveWeights(settings?.priorityWeights);
 
   const activeSnap = await userRef
     .collection("tasks")
@@ -58,30 +29,23 @@ async function rebalance(uid: string): Promise<void> {
     .get();
   if (activeSnap.empty) return;
 
-  const now = new Date();
-  const tasks: (TaskDoc & { ref: FirebaseFirestore.DocumentReference })[] = [];
-  for (const d of activeSnap.docs) {
-    tasks.push({ ...(d.data() as TaskDoc), id: d.id, ref: d.ref });
-  }
-  tasks.sort((a, b) => {
-    const sa = scoreFor(a, w, now);
-    const sb = scoreFor(b, w, now);
-    if (sb !== sa) return sb - sa;
-    const ad = a.deadline?.toMillis() ?? Number.MAX_SAFE_INTEGER;
-    const bd = b.deadline?.toMillis() ?? Number.MAX_SAFE_INTEGER;
-    return ad - bd;
+  const docs = activeSnap.docs.map((d) => {
+    const data = d.data() as TaskDoc;
+    return {
+      ref: d.ref,
+      tier: data.tier,
+      priorityScore: data.priorityScore,
+      deadlineMs: data.deadline?.toMillis() ?? null,
+      importance: data.importance,
+      estimatedMinutes: data.estimatedMinutes,
+      createdAtMs: data.createdAt?.toMillis(),
+    };
   });
 
   const batch = db.batch();
-  for (let i = 0; i < tasks.length; i++) {
-    const t = tasks[i];
-    const newTier = i < 5 ? "top5" : "backlog";
-    const newScore = scoreFor(t, w, now);
-    if (t.tier !== newTier || Math.abs((t.priorityScore ?? 0) - newScore) > 1e-4) {
-      batch.update(t.ref, {
-        tier: newTier,
-        priorityScore: newScore,
-      });
+  for (const { task, score, tier } of rankTasks(docs, w, Date.now())) {
+    if (task.tier !== tier || Math.abs((task.priorityScore ?? 0) - score) > 1e-4) {
+      batch.update(task.ref, { tier, priorityScore: score });
     }
   }
   // Clear the debounce marker.

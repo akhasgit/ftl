@@ -1,5 +1,7 @@
 # FTL
 
+[![CI](https://github.com/akhasgit/ftl/actions/workflows/ci.yml/badge.svg)](https://github.com/akhasgit/ftl/actions/workflows/ci.yml)
+
 A priority-ordered AI todo app built with Flutter and Firebase. FTL helps you focus on what matters most — tasks are ranked by urgency and impact, with AI-powered planning and execution through Hermes.
 
 ## Features
@@ -11,12 +13,37 @@ A priority-ordered AI todo app built with Flutter and Firebase. FTL helps you fo
 - **Push notifications** — Deadline reminders via FCM and local notifications
 - **Auth** — Anonymous, Google, and Sign in with Apple
 
+<!-- Screenshots: add 3 or 4 images or a short GIF here (task list, AI plan, Hermes chat). -->
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    App[Flutter app<br/>Riverpod + go_router] <-->|live queries| FS[(Firestore)]
+    App -->|callable| GP[generatePlan]
+    App -->|callable| HP[hermesChatProxy]
+    GP -->|plan steps| FS
+    FS -->|task updated| EX[executeTask]
+    EX -->|AI-owned steps| OAI[OpenAI]
+    GP --> OAI
+    FS -->|task written| RB[rebalanceTiers]
+    RB -->|tier + score| FS
+    HP --> H[Hermes agent<br/>gateway on a VM]
+    DS[dailySummary<br/>scheduled] --> FCM[FCM push]
+    FS --> DS
+```
+
+Every task gets a priority score from its deadline, importance and estimated length. The app ranks tasks locally for instant feedback, and the `rebalanceTiers` trigger recomputes the top 5 on the server after each change, debounced so a burst of edits causes one rebalance. Both sides use the same formula and are tested against one shared fixture (`shared/priority_cases.json`), so they never disagree about what belongs in the top 5.
+
+Plans and AI execution run in Cloud Functions, never on the device, so API keys stay server-side. Each function reads its model from config and falls back to a baseline model if the configured one isn't available.
+
 ## Project structure
 
 ```
 ftl/
 ├── ftl/              Flutter app (iOS, Android, macOS)
 ├── functions/        Firebase Cloud Functions (Node.js 20)
+├── shared/           Test fixtures shared by the app and the functions
 ├── hermes/           Hermes agent config, skills, and deploy scripts
 ├── firestore.rules   Firestore security rules
 └── SETUP.md          One-time Firebase & OpenAI setup guide
@@ -48,6 +75,18 @@ ftl/
    ```sh
    flutter run
    ```
+
+## Testing
+
+Both halves run in CI on every push and pull request.
+
+```sh
+# Flutter app: priority scoring, ranking and server parity
+cd ftl && flutter test
+
+# Cloud Functions: type check, then the same parity cases
+cd functions && npm ci && npx tsc --noEmit && npm test
+```
 
 ## Cloud Functions
 
