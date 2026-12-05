@@ -1,0 +1,166 @@
+{
+  "now": "2026-05-31T12:00:00Z",
+  "defaultWeights": {
+    "deadline": 0.5,
+    "importance": 0.35,
+    "duration": 0.15
+  },
+  "scoreCases": [
+    {
+      "id": "no-deadline",
+      "importance": 2,
+      "estimatedMinutes": 30,
+      "expectedScore": 0.45625
+    },
+    {
+      "id": "overdue",
+      "deadlineInHours": -4,
+      "importance": 2,
+      "estimatedMinutes": 30,
+      "expectedScore": 0.80625
+    },
+    {
+      "id": "due-in-a-week",
+      "deadlineInHours": 168,
+      "importance": 2,
+      "estimatedMinutes": 30,
+      "expectedScore": 0.30625
+    },
+    {
+      "id": "due-in-two-weeks",
+      "deadlineInHours": 336,
+      "importance": 2,
+      "estimatedMinutes": 30,
+      "expectedScore": 0.30625
+    },
+    {
+      "id": "due-tomorrow-critical",
+      "deadlineInHours": 24,
+      "importance": 3,
+      "estimatedMinutes": 60,
+      "expectedScore": 0.8910714286
+    },
+    {
+      "id": "low-importance-quick",
+      "importance": 1,
+      "estimatedMinutes": 10,
+      "expectedScore": 0.29375
+    },
+    {
+      "id": "long-task",
+      "deadlineInHours": 48,
+      "importance": 2,
+      "estimatedMinutes": 480,
+      "expectedScore": 0.5321428571
+    },
+    {
+      "id": "importance-out-of-range",
+      "importance": 7,
+      "estimatedMinutes": 30,
+      "expectedScore": 0.63125
+    }
+  ],
+  "customWeights": {
+    "weights": {
+      "deadline": 0.2,
+      "importance": 0.7,
+      "duration": 0.1
+    },
+    "cases": [
+      {
+        "id": "no-deadline",
+        "expectedScore": 0.4975
+      },
+      {
+        "id": "overdue",
+        "expectedScore": 0.6375
+      },
+      {
+        "id": "due-in-a-week",
+        "expectedScore": 0.4375
+      },
+      {
+        "id": "due-in-two-weeks",
+        "expectedScore": 0.4375
+      },
+      {
+        "id": "due-tomorrow-critical",
+        "expectedScore": 0.9464285714
+      },
+      {
+        "id": "low-importance-quick",
+        "expectedScore": 0.1558333333
+      },
+      {
+        "id": "long-task",
+        "expectedScore": 0.4928571429
+      },
+      {
+        "id": "importance-out-of-range",
+        "expectedScore": 0.8475
+      }
+    ]
+  },
+  "orderingCase": {
+    "tasks": [
+      {
+        "id": "a",
+        "deadlineInHours": 2,
+        "importance": 3,
+        "estimatedMinutes": 30,
+        "createdMinutesAgo": 10
+      },
+      {
+        "id": "b",
+        "deadlineInHours": 2,
+        "importance": 3,
+        "estimatedMinutes": 30,
+        "createdMinutesAgo": 20
+      },
+      {
+        "id": "c",
+        "deadlineInHours": 30,
+        "importance": 2,
+        "estimatedMinutes": 30,
+        "createdMinutesAgo": 5
+      },
+      {
+        "id": "d",
+        "importance": 1,
+        "estimatedMinutes": 120,
+        "createdMinutesAgo": 5
+      },
+      {
+        "id": "e",
+        "deadlineInHours": -1,
+        "importance": 1,
+        "estimatedMinutes": 15,
+        "createdMinutesAgo": 5
+      },
+      {
+        "id": "f",
+        "deadlineInHours": 200,
+        "importance": 3,
+        "estimatedMinutes": 45,
+        "createdMinutesAgo": 5
+      },
+      {
+        "id": "g",
+        "importance": 2,
+        "estimatedMinutes": 30,
+        "createdMinutesAgo": 1
+      }
+    ],
+    "expectedTop5": [
+      "b",
+      "a",
+      "c",
+      "e",
+      "f"
+    ],
+    "expectedBacklog": [
+      "g",
+      "d"
+    ]
+  }
+}
